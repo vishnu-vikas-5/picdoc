@@ -399,7 +399,7 @@
       <div class="card"><b>Nothing uploaded</b><span>PDF and image processing happens locally in your browser, so private documents stay private.</span></div>
       <div class="card"><b>Built to grow</b><span>Next steps can include a desktop installer, OCR for scanned PDFs, signatures and form filling.</span></div>
     </div>
-    <footer>PicDoc v0.3 — sharper PDF preview, line editing with live preview, clearer UI and dark mode. PDF text editing matches the detected font style, size and colour as closely as possible; scanned PDFs may need OCR in a later version.</footer>
+    <footer>PicDoc v0.3.1 — sharper PDF preview, line editing with live preview, clearer UI and dark mode. PDF text editing matches the detected font style, size and colour as closely as possible; scanned PDFs may need OCR in a later version.</footer>
   </main>
 </div>
 <script>
@@ -839,7 +839,8 @@ function fontKeyFromName(name=''){
   const bold = n.includes('bold') || n.includes('black') || n.includes('semibold');
   const italic = n.includes('italic') || n.includes('oblique');
   let family = 'Helvetica';
-  if(n.includes('times') || n.includes('serif') || n.includes('georgia') || n.includes('garamond')) family = 'TimesRoman';
+  if(n.includes('sans') || n.includes('helvetica') || n.includes('arial')) family = 'Helvetica';
+  else if(n.includes('times') || n.includes('serif') || n.includes('georgia') || n.includes('garamond')) family = 'TimesRoman';
   else if(n.includes('courier') || n.includes('mono') || n.includes('consolas')) family = 'Courier';
   if(family === 'TimesRoman') return 'TimesRoman' + (bold && italic ? 'BoldItalic' : bold ? 'Bold' : italic ? 'Italic' : '');
   return family + (bold && italic ? 'BoldOblique' : bold ? 'Bold' : italic ? 'Oblique' : '');
@@ -864,7 +865,7 @@ function sampleTextColour(canvas, rect){
     }
     let bgKey = null, bgCount = -1;
     for(const [k,v] of counts) if(v > bgCount){ bgCount = v; bgKey = k; }
-    const bgParts = bgKey.split(',').map(v => (parseInt(v,10)<<4)+8);
+    const bgParts = bgKey.split(',').map(v => { const n=parseInt(v,10); return n>=15 ? 255 : n===0 ? 0 : (n<<4)+8; });
     const bg = {r:bgParts[0]/255, g:bgParts[1]/255, b:bgParts[2]/255};
     // Text colour: most common colour clearly different from the background
     const textCounts = new Map();
@@ -968,7 +969,7 @@ async function renderEditPage(){
     items.push({
       str: item.str, x: tx[4], y: tx[5], fontSize,
       width: item.width || item.str.length * fontSize * 0.5,
-      fontName: item.fontName || ''
+      fontName: (textContent.styles[item.fontName] && textContent.styles[item.fontName].fontFamily) || item.fontName || ''
     });
   }
   items.sort((a,b) => (Math.abs(b.y - a.y) > 2 ? b.y - a.y : a.x - b.x));
