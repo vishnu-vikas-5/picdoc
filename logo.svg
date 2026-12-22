@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PicDoc logo">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6d5cff"/>
+      <stop offset=".55" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#ff7a59"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <!-- document -->
+  <path d="M20 10h17l9 9v35a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4z" fill="#fff" opacity=".96"/>
+  <path d="M37 10v9h9" fill="#ddd6fe"/>
+  <!-- picture inside the document -->
+  <circle cx="27" cy="27" r="3.2" fill="#ffb020"/>
+  <path d="M20 42l7.5-8 5 5 4-4 7.5 7z" fill="#5b4bdb"/>
+  <!-- edit pencil -->
+  <path d="M39.5 47.5l11-11 4 4-11 11-5.5 1.5z" fill="#17202b"/>
+  <path d="M48 38l4 4 2.5-2.5-4-4z" fill="#ff7a59"/>
+</svg>
