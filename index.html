@@ -149,6 +149,45 @@
   .card{background:var(--card)}
   .card{transition:transform .15s ease,box-shadow .15s ease}
   .card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+
+  /* ---- PicDoc v0.3: clearer UI, proper dark mode, sharp PDF ---- */
+  :root{--sidebar:#ffffff;--sidebar-ink:#17202b;--sidebar-muted:#667085;--nav-hover:#f2f4ff}
+  html[data-theme="dark"]{
+    --ink:#f2f4ff;--muted:#b6bdd6;--line:#303856;--bg:#0b0e1a;--card:#151a2e;
+    --soft:#1a2038;--soft2:#232a4a;--field:#0f1428;--label:#d5daf0;
+    --sidebar:#10142a;--sidebar-ink:#eef0ff;--sidebar-muted:#a7aec7;--nav-hover:#1c2342;
+    --status-bg:#1e2542;--status-ink:#e6eaff;
+  }
+  body{background:var(--bg)}
+  aside{background:var(--sidebar);color:var(--sidebar-ink);border-right:1px solid var(--line)}
+  .logo h1{background:none;color:var(--sidebar-ink)}
+  .tag{color:var(--sidebar-muted)}
+  .privacy{background:var(--soft);border-color:var(--line);color:var(--muted)}
+  .privacy b{color:var(--ink)}
+  .theme-toggle{background:var(--soft);border-color:var(--line);color:var(--ink)}
+  .theme-toggle:hover{background:var(--soft2)}
+  .theme-toggle .pill{background:var(--soft2);color:var(--brand)}
+  nav button{color:var(--sidebar-muted)}
+  nav button:hover{background:var(--nav-hover);color:var(--sidebar-ink);transform:none}
+  nav button.active{background:var(--brand);color:#fff;box-shadow:none}
+  h2{background:none;color:var(--ink);font-size:clamp(28px,3.4vw,42px)}
+  .eyebrow{color:var(--brand)}
+  .panel{box-shadow:0 4px 24px rgba(16,24,40,.06)}
+  html[data-theme="dark"] .panel{box-shadow:0 8px 30px rgba(0,0,0,.35)}
+  .btn{box-shadow:none}
+  .drop{border-style:dashed}
+  .pdfscroll{overflow:auto;max-height:82vh;margin-top:18px;padding:18px;border:1px solid var(--line);
+    border-radius:18px;background:repeating-conic-gradient(var(--soft) 0% 25%,var(--card) 0% 50%) 50%/22px 22px}
+  .pdfwrap{margin:0 auto;background:#fff;border:1px solid #d0d5dd;border-radius:4px;
+    box-shadow:0 12px 32px rgba(16,24,40,.22)}
+  .pdfwrap canvas{image-rendering:auto}
+  .textlayer span{line-height:1}
+  .textlayer span:hover{background:rgba(91,75,219,.16);outline:2px solid var(--brand)}
+  .edit-preview{position:absolute;z-index:3;pointer-events:none;white-space:pre;overflow:hidden;
+    outline:2px solid #12b76a;outline-offset:1px;border-radius:2px}
+  .editbox{border:2px solid var(--brand)}
+  .zoomlabel{min-width:52px;text-align:center}
+  :focus-visible{outline:3px solid rgba(109,92,255,.45);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -183,13 +222,16 @@
     <!-- EDIT PDF -->
     <section class="panel active" id="panel-edit">
       <h3>Edit PDF text</h3>
-      <p>Open a PDF, click any text on the page, type the replacement, then export. PicDoc detects the text position, size, font style and colour, and draws the new text to match as closely as possible.</p>
+      <p>Open a PDF, click a line of text on the page, type the replacement and press <b>Apply this edit</b> — you will see the change previewed on the page straight away. Then press <b>Export edited PDF</b> to download the final file.</p>
       <div class="drop" data-input="editFile"><strong>Drop a PDF here or click to choose</strong><span>Best with PDFs that have selectable text</span></div>
       <input type="file" id="editFile" accept="application/pdf">
       <div class="row">
         <button class="btn ghost" id="prevPage">← Previous page</button>
         <span class="meta" id="pageInfo">No PDF loaded</span>
         <button class="btn ghost" id="nextPage">Next page →</button>
+        <button class="btn ghost" id="zoomOut" title="Zoom out">−</button>
+        <span class="meta zoomlabel" id="zoomLabel">100%</span>
+        <button class="btn ghost" id="zoomIn" title="Zoom in">+</button>
         <span style="flex:1"></span>
         <button class="btn" id="exportEdited" disabled>Export edited PDF</button>
       </div>
@@ -201,12 +243,14 @@
         <div class="row">
           <button class="btn" id="applyEdit">Apply this edit</button>
           <button class="btn secondary" id="clearEdits">Clear all edits</button>
-          <span class="meta" id="editCount">0 edits queued</span>
+          <span class="meta" id="editCount">0 edits applied</span>
         </div>
       </div>
-      <div class="pdfwrap" id="pdfWrap" style="display:none">
-        <canvas id="pdfCanvas"></canvas>
-        <div class="textlayer" id="textLayer"></div>
+      <div class="pdfscroll" id="pdfScroll" style="display:none">
+        <div class="pdfwrap" id="pdfWrap">
+          <canvas id="pdfCanvas"></canvas>
+          <div class="textlayer" id="textLayer"></div>
+        </div>
       </div>
       <div class="status" id="editStatus"></div>
     </section>
@@ -355,7 +399,7 @@
       <div class="card"><b>Nothing uploaded</b><span>PDF and image processing happens locally in your browser, so private documents stay private.</span></div>
       <div class="card"><b>Built to grow</b><span>Next steps can include a desktop installer, OCR for scanned PDFs, signatures and form filling.</span></div>
     </div>
-    <footer>PicDoc v0.2 — with dark mode and a new logo. PDF text editing matches the detected font style, size and colour as closely as possible; scanned PDFs may need OCR in a later version.</footer>
+    <footer>PicDoc v0.3 — sharper PDF preview, line editing with live preview, clearer UI and dark mode. PDF text editing matches the detected font style, size and colour as closely as possible; scanned PDFs may need OCR in a later version.</footer>
   </main>
 </div>
 <script>
@@ -786,6 +830,9 @@ let editPdfDoc = null;
 let editPageNum = 1;
 let queuedEdits = [];
 let selectedText = null;
+let editZoom = 1;
+let editViewport = null;
+let editScale = 1;
 
 function fontKeyFromName(name=''){
   const n = name.toLowerCase();
@@ -803,9 +850,11 @@ function prettyFont(name=''){
 function sampleTextColour(canvas, rect){
   try{
     const ctx = canvas.getContext('2d', {willReadFrequently:true});
-    const x = Math.max(0, Math.floor(rect.left)), y = Math.max(0, Math.floor(rect.top));
-    const w = Math.max(1, Math.min(canvas.width - x, Math.ceil(rect.width)));
-    const h = Math.max(1, Math.min(canvas.height - y, Math.ceil(rect.height)));
+    // rect is in display pixels; the canvas backing store is higher resolution
+    const ratio = canvas.clientWidth ? canvas.width / canvas.clientWidth : 1;
+    const x = Math.max(0, Math.floor(rect.left * ratio)), y = Math.max(0, Math.floor(rect.top * ratio));
+    const w = Math.max(1, Math.min(canvas.width - x, Math.ceil(rect.width * ratio)));
+    const h = Math.max(1, Math.min(canvas.height - y, Math.ceil(rect.height * ratio)));
     const data = ctx.getImageData(x,y,w,h).data;
     // Background: most common colour in the box (usually the page colour)
     const counts = new Map();
@@ -841,34 +890,108 @@ function sampleTextColour(canvas, rect){
 }
 function rgbCss(c){ return `rgb(${Math.round(c.r*255)},${Math.round(c.g*255)},${Math.round(c.b*255)})`; }
 
+function cssFontFor(fontKey){
+  const bold = /Bold/.test(fontKey), italic = /Italic|Oblique/.test(fontKey);
+  const family = fontKey.startsWith('TimesRoman') ? 'Georgia, "Times New Roman", serif'
+    : fontKey.startsWith('Courier') ? '"Courier New", monospace'
+    : 'Helvetica, Arial, sans-serif';
+  return {family, weight: bold ? '700' : '400', style: italic ? 'italic' : 'normal'};
+}
+function drawEditPreviews(){
+  const layer = $('textLayer');
+  layer.querySelectorAll('.edit-preview').forEach(el => el.remove());
+  if(!editViewport) return;
+  for(const edit of queuedEdits){
+    if(edit.pageIndex !== editPageNum - 1) continue;
+    const [vx, vyBaseline] = editViewport.convertToViewportPoint(edit.x, edit.y);
+    const [vx2, vyTop] = editViewport.convertToViewportPoint(edit.x + edit.width, edit.y + edit.fontSize);
+    const left = Math.min(vx, vx2), top = Math.min(vyBaseline, vyTop);
+    const width = Math.max(Math.abs(vx2 - vx), 30), height = Math.abs(vyBaseline - vyTop);
+    const div = document.createElement('div');
+    div.className = 'edit-preview';
+    div.textContent = edit.replacement;
+    const f = cssFontFor(edit.fontKey);
+    div.style.left = (left - 2) + 'px';
+    div.style.top = (top - height * 0.18) + 'px';
+    div.style.minWidth = (width + 6) + 'px';
+    div.style.height = (height * 1.32) + 'px';
+    div.style.lineHeight = (height * 1.32) + 'px';
+    div.style.background = rgbCss(edit.bg);
+    div.style.color = rgbCss(edit.colour);
+    div.style.fontFamily = f.family;
+    div.style.fontWeight = f.weight;
+    div.style.fontStyle = f.style;
+    // Fit the replacement into the original width, like the export does
+    let size = height;
+    const meas = document.createElement('canvas').getContext('2d');
+    meas.font = `${f.style} ${f.weight} ${size}px ${f.family}`;
+    const w = meas.measureText(edit.replacement).width;
+    if(w > width && w > 0) size = Math.max(height * 0.6, size * width / w);
+    div.style.fontSize = size + 'px';
+    layer.appendChild(div);
+  }
+}
+
 async function renderEditPage(){
   if(!editPdfDoc) return;
   const page = await editPdfDoc.getPage(editPageNum);
   const baseViewport = page.getViewport({scale:1});
-  const available = Math.min(900, ($('panel-edit').clientWidth || 900) - 70);
-  const scale = Math.max(0.7, available / baseViewport.width);
-  const viewport = page.getViewport({scale});
+  const panelWidth = ($('panel-edit').clientWidth || 960) - 110;
+  const fitScale = Math.min(1.5, Math.max(0.6, panelWidth / baseViewport.width));
+  editScale = fitScale * editZoom;
+  const viewport = page.getViewport({scale: editScale});
+  editViewport = viewport;
   const canvas = $('pdfCanvas');
-  canvas.width = viewport.width; canvas.height = viewport.height;
+  // Render at device resolution (at least 2x) so text stays sharp on Windows and Mac
+  const outputScale = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+  canvas.width = Math.floor(viewport.width * outputScale);
+  canvas.height = Math.floor(viewport.height * outputScale);
   canvas.style.width = viewport.width + 'px';
+  canvas.style.height = viewport.height + 'px';
   const wrap = $('pdfWrap');
-  wrap.style.display = 'block';
+  $('pdfScroll').style.display = 'block';
   wrap.style.width = viewport.width + 'px';
   wrap.style.height = viewport.height + 'px';
-  await page.render({canvasContext:canvas.getContext('2d', {willReadFrequently:true}), viewport}).promise;
+  await page.render({
+    canvasContext: canvas.getContext('2d', {willReadFrequently:true}),
+    viewport,
+    transform: [outputScale, 0, 0, outputScale, 0, 0]
+  }).promise;
 
+  // Group text fragments into full lines so one click edits the whole line
   const textContent = await page.getTextContent();
-  const layer = $('textLayer');
-  layer.innerHTML = '';
-  let clickable = 0;
+  const items = [];
   for(const item of textContent.items){
     if(!item.str || !item.str.trim()) continue;
     const tx = item.transform;
-    const fontSizePdf = Math.hypot(tx[2], tx[3]) || item.height || 12;
-    const x = tx[4], y = tx[5];
-    const widthPdf = item.width || (item.str.length * fontSizePdf * 0.5);
-    const [vx, vyBaseline] = viewport.convertToViewportPoint(x, y);
-    const [vx2, vyTop] = viewport.convertToViewportPoint(x + widthPdf, y + fontSizePdf);
+    const fontSize = Math.hypot(tx[2], tx[3]) || item.height || 12;
+    items.push({
+      str: item.str, x: tx[4], y: tx[5], fontSize,
+      width: item.width || item.str.length * fontSize * 0.5,
+      fontName: item.fontName || ''
+    });
+  }
+  items.sort((a,b) => (Math.abs(b.y - a.y) > 2 ? b.y - a.y : a.x - b.x));
+  const lines = [];
+  for(const it of items){
+    const line = lines.find(l =>
+      Math.abs(l.y - it.y) <= Math.max(l.fontSize, it.fontSize) * 0.55 &&
+      it.x >= l.x - 2 && it.x - (l.x + l.width) <= Math.max(l.fontSize, it.fontSize) * 2.2);
+    if(line){
+      const gap = it.x - (line.x + line.width);
+      line.str += (gap > it.fontSize * 0.18 && !line.str.endsWith(' ') ? ' ' : '') + it.str;
+      line.width = Math.max(line.x + line.width, it.x + it.width) - line.x;
+      if(it.fontSize > line.fontSize){ line.fontSize = it.fontSize; line.fontName = it.fontName; }
+    }else{
+      lines.push({...it});
+    }
+  }
+
+  const layer = $('textLayer');
+  layer.innerHTML = '';
+  for(const line of lines){
+    const [vx, vyBaseline] = viewport.convertToViewportPoint(line.x, line.y);
+    const [vx2, vyTop] = viewport.convertToViewportPoint(line.x + line.width, line.y + line.fontSize);
     const rect = {
       left: Math.min(vx, vx2),
       top: Math.min(vyBaseline, vyTop),
@@ -877,12 +1000,13 @@ async function renderEditPage(){
     };
     if(rect.width < 2 || rect.height < 2) continue;
     const span = document.createElement('span');
-    span.textContent = item.str;
-    span.title = 'Click to edit: ' + item.str;
+    span.textContent = line.str;
+    span.title = 'Click to edit: ' + line.str;
+    // Slightly taller hit area so lines are easy to click
     span.style.left = rect.left + 'px';
-    span.style.top = rect.top + 'px';
+    span.style.top = (rect.top - rect.height * 0.22) + 'px';
     span.style.width = rect.width + 'px';
-    span.style.height = rect.height + 'px';
+    span.style.height = (rect.height * 1.45) + 'px';
     span.style.fontSize = rect.height + 'px';
     span.addEventListener('click', () => {
       document.querySelectorAll('#textLayer span').forEach(s => s.classList.remove('selected'));
@@ -890,29 +1014,33 @@ async function renderEditPage(){
       const colours = sampleTextColour(canvas, rect);
       selectedText = {
         pageIndex: editPageNum - 1,
-        x, y, width: widthPdf, height: fontSizePdf,
-        fontSize: fontSizePdf,
-        fontName: item.fontName || '',
-        fontKey: fontKeyFromName(item.fontName || ''),
-        original: item.str,
+        x: line.x, y: line.y, width: line.width, height: line.fontSize,
+        fontSize: line.fontSize,
+        fontName: line.fontName,
+        fontKey: fontKeyFromName(line.fontName),
+        original: line.str,
         colour: colours.text,
         bg: colours.bg
       };
-      $('replacementText').value = item.str;
+      const existing = queuedEdits.find(ed =>
+        ed.pageIndex === selectedText.pageIndex && Math.abs(ed.x-line.x) < 0.5 && Math.abs(ed.y-line.y) < 0.5);
+      $('replacementText').value = existing ? existing.replacement : line.str;
       $('editBox').classList.add('show');
       $('detectedStyle').innerHTML =
-        `Detected: <b>${prettyFont(item.fontName)}</b> · ${fontSizePdf.toFixed(1)}pt · ` +
+        `Detected: <b>${prettyFont(line.fontName)}</b> · ${line.fontSize.toFixed(1)}pt · ` +
         `<span class="swatch" style="background:${rgbCss(colours.text)}"></span>text colour matched from the page`;
+      $('editBox').scrollIntoView({behavior:'smooth', block:'nearest'});
       $('replacementText').focus();
       $('replacementText').select();
     });
     layer.appendChild(span);
-    clickable++;
   }
+  drawEditPreviews();
   $('pageInfo').textContent = `Page ${editPageNum} of ${editPdfDoc.numPages}`;
+  $('zoomLabel').textContent = Math.round(editZoom * 100) + '%';
   $('prevPage').disabled = editPageNum <= 1;
   $('nextPage').disabled = editPageNum >= editPdfDoc.numPages;
-  if(clickable === 0){
+  if(lines.length === 0){
     setStatus('editStatus', 'No selectable text was found on this page. It may be a scanned PDF — OCR support is planned for a later version. The other tools (merge, compress, split) will still work.', 'warn');
   }
 }
@@ -923,7 +1051,7 @@ $('editFile').addEventListener('change', async e => {
     editFileObj = file;
     editPdfBytes = await fileBytes(file);
     queuedEdits = []; selectedText = null;
-    $('editCount').textContent = '0 edits queued';
+    $('editCount').textContent = '0 edits applied';
     $('exportEdited').disabled = true;
     $('editBox').classList.remove('show');
     editPdfDoc = await pdfjsLib.getDocument({data: editPdfBytes.slice()}).promise;
@@ -941,15 +1069,29 @@ $('applyEdit').addEventListener('click', () => {
   const existing = queuedEdits.findIndex(ed =>
     ed.pageIndex === edit.pageIndex && Math.abs(ed.x-edit.x) < 0.5 && Math.abs(ed.y-edit.y) < 0.5);
   if(existing >= 0) queuedEdits[existing] = edit; else queuedEdits.push(edit);
-  $('editCount').textContent = `${queuedEdits.length} edit(s) queued`;
+  $('editCount').textContent = `${queuedEdits.length} edit(s) applied`;
   $('exportEdited').disabled = queuedEdits.length === 0;
-  setStatus('editStatus', `Edit queued: “${edit.original}” → “${replacement}” (page ${edit.pageIndex+1}). Add more edits or export the PDF.`, 'ok');
+  drawEditPreviews();
+  setStatus('editStatus', `Applied: “${edit.original}” → “${replacement}” (page ${edit.pageIndex+1}). You can see the change on the page above. Click another line to edit more, or press “Export edited PDF” to download.`, 'ok');
+  $('pdfScroll').scrollIntoView({behavior:'smooth', block:'nearest'});
+});
+$('replacementText').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); $('applyEdit').click(); }
+});
+$('zoomIn').addEventListener('click', async () => {
+  editZoom = Math.min(3, +(editZoom + 0.25).toFixed(2));
+  if(editPdfDoc) await renderEditPage(); else $('zoomLabel').textContent = Math.round(editZoom*100)+'%';
+});
+$('zoomOut').addEventListener('click', async () => {
+  editZoom = Math.max(0.5, +(editZoom - 0.25).toFixed(2));
+  if(editPdfDoc) await renderEditPage(); else $('zoomLabel').textContent = Math.round(editZoom*100)+'%';
 });
 $('clearEdits').addEventListener('click', () => {
   queuedEdits = [];
-  $('editCount').textContent = '0 edits queued';
+  $('editCount').textContent = '0 edits applied';
   $('exportEdited').disabled = true;
-  setStatus('editStatus', 'All queued edits cleared.', '');
+  drawEditPreviews();
+  setStatus('editStatus', 'All applied edits cleared.', '');
 });
 $('exportEdited').addEventListener('click', async () => {
   if(!editPdfBytes || !queuedEdits.length) return;

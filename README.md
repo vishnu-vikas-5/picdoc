@@ -4,7 +4,7 @@
 
 PicDoc is a Windows- and Mac-friendly website with light and dark mode and its own logo (`logo.svg`) for everyday PDF and image jobs. Files are processed locally in the browser — nothing is uploaded to a server.
 
-## Features (v0.2)
+## Features (v0.3)
 
 ### PDF
 - **Edit PDF text** — click text on a page and replace it. PicDoc detects the position, size, font style (serif / sans / mono, bold, italic) and samples the text colour from the page, then draws the replacement to match.
